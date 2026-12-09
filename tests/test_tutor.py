@@ -6,7 +6,7 @@ import csv
 import unittest
 from pathlib import Path
 
-from app.guards import answer_language_ok, leaks
+from app.guards import answer_language_ok, field_language_ok, leaks
 from app.prompting import build_messages, parse_output, split_hints, student_is_right, target_text
 from app.tutor import FALLBACK, Tutor, check_output
 
@@ -66,6 +66,11 @@ class GuardTest(unittest.TestCase):
         self.assertTrue(leaks("Ответ: (−4; 28)", "(−4; 28)", task))
         self.assertTrue(leaks("x лежит между -4 и 28", "(−4; 28)", "Решите неравенство."))
         self.assertFalse(leaks("Не забудь про ОДЗ: аргумент больше нуля", "(−4; 28)", task))
+
+    def test_foreign_script_rejected(self):
+        # так выглядел ответ модели на незнакомую тему: китайское слово внутри казахского
+        self.assertFalse(field_language_ok("Инверсиялық压强 p = nRT/V", "kk"))
+        self.assertTrue(field_language_ok("Қысым p = nRT/V, ал Δp = p₂ − p₁", "kk"))
 
     def test_number_leaks(self):
         self.assertTrue(leaks("Получится 2.13 м/с", "2,13", "Найдите скорость."))

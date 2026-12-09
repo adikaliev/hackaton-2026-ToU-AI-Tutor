@@ -13,6 +13,9 @@ from app.leak import _as_number, leaks_answer, normalize
 KAZAKH_LETTERS = set("әғқңөұүһі")
 _CYRILLIC = re.compile(r"[а-яёәғқңөұүһі]", re.I)
 _LATIN_WORD = re.compile(r"\b[a-z]{4,}\b", re.I)
+# Письменности, которых не бывает в ответе на русском или казахском: китайская, японская,
+# корейская, арабская, иврит, тайская, деванагари. Модель изредка вставляет китайские слова.
+_FOREIGN_SCRIPT = re.compile(r"[\u0590-\u06FF\u0900-\u097F\u0E00-\u0E7F\u2E80-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]")
 _INTERVAL = re.compile(r"^\s*[\(\[]\s*(.+?)\s*;\s*(.+?)\s*[\)\]]\s*$")
 
 # Поля короче этого числа кириллических букв часто состоят из формулы и не содержат
@@ -30,6 +33,8 @@ def field_language_ok(text: str, lang: str) -> bool:
     Формулы (L = v²·sin 2α / g) состоят из латиницы, поэтому английским считаем только
     поле, где есть несколько латинских слов от 4 букв и почти нет кириллицы.
     """
+    if _FOREIGN_SCRIPT.search(text):
+        return False
     cyrillic = _CYRILLIC.findall(text)
     if len(_LATIN_WORD.findall(text)) >= 3 and len(cyrillic) < 10:
         return False  # модель перешла на английский
