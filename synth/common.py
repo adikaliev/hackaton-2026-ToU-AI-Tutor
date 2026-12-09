@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
+from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 
 MINUS = "−"  # в данных организаторов отрицательные числа пишутся с этим знаком
@@ -33,8 +34,12 @@ class Item:
 
 
 def fmt(x: float | int | Fraction, digits: int = 2) -> str:
-    """Число в формате данных: округление до digits знаков, запятая, без лишних нулей."""
-    value = round(float(x), digits)
+    """Число в формате данных: округление до digits знаков, запятая, без лишних нулей.
+
+    Округление школьное: половина — вверх по модулю (31,25 -> 31,3), а не к чётному, как round().
+    """
+    exact = Decimal(str(float(x)))
+    value = float(exact.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP))
     if abs(value - round(value)) < 10 ** (-digits - 2):
         text = str(int(round(value)))
     else:
