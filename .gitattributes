@@ -1,0 +1,14 @@
+# Keep LF line endings in the working tree on every OS.
+# With core.autocrlf=true on Windows, docker/entrypoint.sh is checked out with CRLF and
+# the container dies at start ("bash\r: No such file or directory"); prompts would also
+# differ by a \r from the text the model was trained on.
+* text=auto eol=lf
+
+# Data and binaries: never convert.
+*.csv   -text
+*.gguf  binary
+*.pdf   binary
+*.docx  binary
+*.png   binary
+*.woff2 binary
+*.m4a   binary
