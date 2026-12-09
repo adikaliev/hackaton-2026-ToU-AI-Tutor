@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>AI Hackathon 2026 — баннер</title>
+<style>
+@font-face{font-family:'Inter Tight';font-weight:500;src:url(fonts/inter-tight-cyrillic-500-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Inter Tight';font-weight:500;src:url(fonts/inter-tight-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter Tight';font-weight:600;src:url(fonts/inter-tight-cyrillic-600-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Inter Tight';font-weight:600;src:url(fonts/inter-tight-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter Tight';font-weight:800;src:url(fonts/inter-tight-cyrillic-800-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Inter Tight';font-weight:800;src:url(fonts/inter-tight-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+body{margin:0;background:#2140FF}
+</style>
+<script src="three.min.js"></script>
+</head>
+<body>
+<div style="position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #2140FF; color: #FFFFFF; font-family: 'Inter Tight', system-ui, sans-serif">
+<canvas id="bg" aria-hidden="true" style="position: absolute; inset: 0; width: 1920px; height: 1080px; display: block"></canvas>
+<div style="position: absolute; left: 80px; right: 80px; top: 72px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; font-size: 28px; font-weight: 600">
+<p style="margin: 0">AI Hackathon</p>
+<p style="margin: 0">Аудитория A-5</p>
+<p style="margin: 0; text-align: right">9–11 декабря 2026</p>
+</div>
+<div style="position: absolute; left: 80px; right: 80px; top: 140px; height: 2px; background: #FFFFFF"></div>
+<canvas id="stairs" aria-hidden="true" style="position: absolute; left: 1000px; top: 170px; width: 840px; height: 560px; display: block"></canvas>
+<p style="position: absolute; left: 80px; top: 200px; margin: 0; max-width: 640px; font-size: 34px; font-weight: 500; line-height: 1.3; color: #C9D3FF">Три дня командной работы с искусственным интеллектом и финальная защита перед жюри.</p>
+<h1 style="position: absolute; left: 72px; top: 640px; margin: 0; font-weight: 800; font-size: 136px; line-height: 0.9; letter-spacing: -0.035em; word-spacing: 0.18em; text-transform: uppercase">AI Hackathon<br>2026</h1>
+<p style="position: absolute; left: 1240px; right: 80px; top: 790px; margin: 0; font-size: 26px; font-weight: 500; line-height: 1.4; color: #C9D3FF">Соберите команду и подайте заявку до старта хакатона.</p>
+<div style="position: absolute; left: 80px; right: 80px; top: 970px; height: 2px; background: #FFFFFF"></div>
+<div style="position: absolute; left: 80px; right: 80px; top: 994px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; font-size: 26px; font-weight: 500">
+<p style="margin: 0">Собери команду</p>
+<p style="margin: 0">Построй ИИ-проект</p>
+<p style="margin: 0; text-align: right">Защити его перед жюри</p>
+</div>
+</div>
+<script>
+function boot() {
+    
+    const THREE = window.THREE;
+    const W = 840, H = 560;
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('stairs'), antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(W, H, false);
+    renderer.setClearColor(0x000000, 0);
+    
+
+    // Изометрия: ортографическая камера на диагонали
+    const half = 3.0, aspect = W / H;
+    const camera = new THREE.OrthographicCamera(-half * aspect, half * aspect, half, -half, 0.1, 100);
+    camera.position.set(10, 10, 10);
+    camera.lookAt(0, 0, 0);
+    const scene = new THREE.Scene();
+
+    // Плоская заливка граней, как в печатной изометрии: верх, правая, левая
+    const faces = (top, right, left) => [
+      new THREE.MeshBasicMaterial({ color: right }), new THREE.MeshBasicMaterial({ color: right }),
+      new THREE.MeshBasicMaterial({ color: top }), new THREE.MeshBasicMaterial({ color: top }),
+      new THREE.MeshBasicMaterial({ color: left }), new THREE.MeshBasicMaterial({ color: left }),
+    ];
+    const cubeMat = faces(0xffffff, 0xc9d3ff, 0x8ea0ff);
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    const edgeGeo = new THREE.EdgesGeometry(geo);
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0x2140ff });
+
+    // Лестница из кубов: четыре столбца растущей высоты, глубиной в два кубика
+    const group = new THREE.Group();
+    const columns = [];
+    for (let i = 0; i < 4; i++) {
+      const col = new THREE.Group();
+      for (let h = 0; h <= i; h++) {
+        for (let d = 0; d < 2; d++) {
+          const c = new THREE.Mesh(geo, cubeMat);
+          c.position.set(0, h, d);
+          c.add(new THREE.LineSegments(edgeGeo, edgeMat));
+          col.add(c);
+        }
+      }
+      col.position.set(i, 0, 0);
+      group.add(col);
+      columns.push(col);
+    }
+
+    // Жёлтый каркасный куб над вершиной — акцент композиции (рёбра — брусья, чтобы читались)
+    const answer = new THREE.Group();
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0xffd84d });
+    const bt = 0.06;
+    [[1, bt, bt], [bt, 1, bt], [bt, bt, 1]].forEach((size, axis) => {
+      [[-0.5, -0.5], [-0.5, 0.5], [0.5, -0.5], [0.5, 0.5]].forEach(([a, b]) => {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), beamMat);
+        if (axis === 0) beam.position.set(0, a, b);
+        if (axis === 1) beam.position.set(a, 0, b);
+        if (axis === 2) beam.position.set(a, b, 0);
+        answer.add(beam);
+      });
+    });
+    const answerBase = new THREE.Vector3(4.3, 4.7, 0.5);
+    answer.position.copy(answerBase);
+    group.add(answer);
+
+    group.position.set(-2.1, -2.1, -1.0);
+    scene.add(group);
+
+
+    // Фон: россыпь мелких изометрических кубов, медленно всплывают
+    const BW = 1920, BH = 1080;
+    const bgRenderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg'), antialias: true, alpha: true });
+    bgRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    bgRenderer.setSize(BW, BH, false);
+    bgRenderer.setClearColor(0x000000, 0);
+    const bh = 9, ba = BW / BH;
+    const bgCam = new THREE.OrthographicCamera(-bh * ba, bh * ba, bh, -bh, -50, 50);
+    bgCam.position.set(10, 10, 10);
+    bgCam.lookAt(0, 0, 0);
+    const bgScene = new THREE.Scene();
+    const right = new THREE.Vector3(1, 0, -1).normalize();
+    const up = new THREE.Vector3(-1, 2, -1).normalize();
+    const tone = faces(0x4a63ff, 0x3a55ff, 0x2f4af7);
+    const gold = faces(0xffd84d, 0xf0c22e, 0xd9a91a);
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const bits = [];
+    for (let i = 0; i < 90; i++) {
+      const size = 0.25 + rnd() * 0.55;
+      const isGold = false;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), isGold ? gold : tone);
+      const sx = (rnd() * 2 - 1) * bh * ba, sy = (rnd() * 2 - 1) * bh;
+      bits.push({ m, sx, sy, speed: 0.15 + rnd() * 0.35 });
+      bgScene.add(m);
+    }
+    const placeBits = (t) => {
+      bits.forEach((b) => {
+        let y = b.sy + t * b.speed;
+        y = ((y + bh + 1) % (2 * bh + 2)) - bh - 1;
+        b.m.position.copy(right).multiplyScalar(b.sx).addScaledVector(up, y);
+      });
+    };
+
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t0 = performance.now();
+    const frame = () => {
+      const t = (performance.now() - t0) / 1000;
+      columns.forEach((col, i) => {
+        const w = Math.max(0, Math.sin(t * 1.4 - i * 0.8));
+        col.position.y = 0.18 * w * w;
+      });
+      answer.rotation.y = t * 0.5;
+      answer.position.y = answerBase.y + Math.sin(t * 1.1) * 0.12;
+      renderer.render(scene, camera);
+      placeBits(t);
+      bgRenderer.render(bgScene, bgCam);
+      if (!still) requestAnimationFrame(frame);
+    };
+    frame();
+  }
+document.fonts.ready.then(boot);
+</script>
+</body>
+</html>

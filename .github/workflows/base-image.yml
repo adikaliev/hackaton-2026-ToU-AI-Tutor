@@ -1,0 +1,67 @@
+name: Base image
+
+# Собирает базовый образ хакатона и публикует его в GitHub Container Registry.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - base/**
+      - .github/workflows/base-image.yml
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  LLAMA_TAG: b13075
+  MODEL_ID: Qwen/Qwen3.5-0.8B
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Convert base model to GGUF
+        run: |
+          git clone -q --depth 1 --branch "$LLAMA_TAG" https://github.com/ggml-org/llama.cpp /tmp/llama-src
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -q "transformers>=5" huggingface_hub safetensors sentencepiece protobuf numpy
+          pip install -q --no-deps /tmp/llama-src/gguf-py
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('$MODEL_ID', local_dir='/tmp/base-hf')"
+          python /tmp/llama-src/convert_hf_to_gguf.py /tmp/base-hf --outtype q8_0 --outfile base/model-base.gguf
+          ls -lh base/model-base.gguf
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image name
+        id: name
+        run: echo "image=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/ai-hackathon-base" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: base
+          push: true
+          build-args: LLAMA_TAG=${{ env.LLAMA_TAG }}
+          tags: |
+            ${{ steps.name.outputs.image }}:latest
+            ${{ steps.name.outputs.image }}:${{ env.LLAMA_TAG }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=AI Hackathon base image: llama.cpp ${{ env.LLAMA_TAG }} + Qwen3.5-0.8B (GGUF q8_0)
+
+      - name: Smoke test
+        run: |
+          docker run --rm ${{ steps.name.outputs.image }}:latest sh -c 'llama-server --version && ls -lh /opt/models/base.gguf'
