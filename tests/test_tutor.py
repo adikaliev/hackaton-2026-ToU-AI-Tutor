@@ -46,6 +46,17 @@ class GuardTest(unittest.TestCase):
             checked = check_output(target_text(row), row)
             self.assertEqual(checked.problems, [], f"{row['id']}: {checked.problems}")
 
+    def test_synthetic_rows_pass_the_guards(self):
+        # data/synth.csv строит synth/build.py; верность ответа и проверки — как у эталонов
+        if not (ROOT / "data" / "synth.csv").exists():
+            self.skipTest("нет data/synth.csv")
+        known = {row["topic"] for row in rows("train.csv") + rows("check.csv")}
+        for row in rows("synth.csv"):
+            self.assertNotIn(row["topic"], known, row["id"])
+            self.assertEqual(student_is_right(row), row["is_correct"] == "true", row["id"])
+            checked = check_output(target_text(row), row)
+            self.assertEqual(checked.problems, [], f"{row['id']}: {checked.problems}")
+
     def test_fallback_passes_the_guards(self):
         for (lang, right), (diagnosis, hints, check) in FALLBACK.items():
             self.assertTrue(answer_language_ok([diagnosis, *hints, check], lang), (lang, right))
