@@ -35,8 +35,13 @@ import time
 from collections import Counter
 from pathlib import Path
 
-import torch
-import torch.nn.functional as F
+import os
+
+# память GPU дробится из-за пачек разной длины; так её меньше теряется
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+
+import torch  # noqa: E402
+import torch.nn.functional as F  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -352,6 +357,11 @@ def main() -> None:
     # модель
     model = AutoModelForCausalLM.from_pretrained(args.model_dir, dtype=torch.float32).to(device)
     model.config.use_cache = False
+    # Без пакетов flash-linear-attention и causal-conv1d (на T4 их нет) линейное внимание
+    # считается эталонным кодом PyTorch, который хранит много промежуточных тензоров:
+    # 4 записи по ~500 токенов не помещались в 15 ГБ. Пересчёт слоёв на обратном проходе
+    # экономит память ценой ~30% времени.
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model = get_peft_model(model, LoraConfig(
         r=args.rank, lora_alpha=args.alpha, lora_dropout=args.dropout,
         target_modules=LORA_TARGETS, bias="none", task_type="CAUSAL_LM"))
@@ -419,7 +429,7 @@ def main() -> None:
             if not torch.isfinite(loss):
                 bad_losses += 1
             scaler.scale(loss / args.accum).backward()
-            running.append(float(loss))
+            running.append(float(loss.detach()))
             if (i + 1) % args.accum == 0 or i + 1 == len(micro):
                 scaler.unscale_(optimizer)
                 torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
