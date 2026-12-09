@@ -24,4 +24,7 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 
+# прогрев: системный промпт попадает в кэш llama-server до первого запроса
+python3 -m app.warmup || true
+
 exec python3 -m uvicorn app.server:app --host 0.0.0.0 --port 8000

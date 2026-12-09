@@ -1,4 +1,5 @@
-fastapi>=0.110
-uvicorn>=0.29
-pydantic>=2.6
-requests>=2.31
+# Те же версии, что в базовом образе организаторов: pip ничего не скачивает
+fastapi==0.166.0
+uvicorn==0.56.0
+pydantic==2.14.4
+requests==2.34.2
