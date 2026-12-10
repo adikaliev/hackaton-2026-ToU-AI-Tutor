@@ -1,0 +1,31 @@
+# Латинские слова, которые обрезка словаря должна оставить целыми токенами: ключевые слова
+# языков программирования, имена функций, единицы измерения, обозначения. Читает
+# kaggle/trim_vocab.py: каждое слово берётся в нескольких написаниях и окружениях
+# (с пробелом, со скобкой, с заглавной буквы, заглавными). Строки с # — комментарии.
+
+# Python
+and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield
+print input range len int float str bool list dict set tuple abs min max sum sorted reversed enumerate zip map filter open round pow divmod ord chr bin hex oct type isinstance append extend insert remove pop clear index count sort reverse copy keys values items get update split join strip replace find upper lower format math sqrt floor ceil pi random randint choice self main name init
+
+# Pascal и школьный алгоритмический язык в латинской записи
+program begin end var const type integer real boolean char string array of record procedure function if then else case for to downto do while repeat until write writeln read readln div mod and or not xor true false nil uses inc dec length sqr sqrt abs trunc round ord chr
+
+# C, C++, Java, C#, JavaScript
+include define using namespace std cout cin endl printf scanf main void int long short unsigned signed double float char bool auto const static struct class public private protected virtual new delete this return if else switch case default for while do break continue true false null nullptr sizeof typedef template vector string map set queue stack pair first second push pop top front back size empty begin end insert erase find sort swap
+function let const var console log document window let typeof undefined NaN Math floor ceil round random length push shift slice splice concat indexOf parseInt parseFloat toString
+System out println Scanner next nextInt String Integer Double Boolean ArrayList HashMap final extends implements interface import package throws try catch finally
+
+# SQL и электронные таблицы
+SELECT FROM WHERE GROUP BY ORDER HAVING JOIN INNER LEFT RIGHT ON AS AND OR NOT IN LIKE BETWEEN IS NULL DISTINCT COUNT SUM AVG MIN MAX INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE DROP ALTER INDEX PRIMARY KEY ASC DESC LIMIT
+IF SUMIF COUNTIF AVERAGE ROUND VLOOKUP
+
+# Частые имена в коде и слова из задач по информатике
+count total result answer value number digit index item element node left right root head tail next prev parent child key data info temp tmp flag found start stop step size length width height depth level left right low high mid first last sum product average mean
+array list stack queue deque tree graph heap hash table matrix string text line word char byte bit file path name user code error loop cycle swap sort search binary linear bubble merge quick insert select
+bit byte Kbit Mbit Gbit KB MB GB TB kB kbps Mbps bps baud pixel dpi RGB CMYK ASCII Unicode UTF KOI Windows Linux Android Python Java Pascal Basic
+IP TCP UDP HTTP HTTPS FTP DNS URL HTML CSS XML JSON SQL CPU GPU RAM ROM SSD HDD USB LAN WAN WiFi FIFO LIFO AND OR NOT XOR NAND NOR TRUE FALSE
+hardware software computer processor memory keyboard monitor internet network server client browser database program programming algorithm function variable constant operator
+
+# Математика, физика, химия: функции и единицы
+sin cos tan tg ctg cot sec csc arcsin arccos arctan arctg arcctg sinh cosh tanh log ln lg lb exp sqrt lim max min sup inf mod div gcd lcm det rank dim const grad rot
+mol mmol kmol kg mg ml kPa MPa GPa hPa atm bar Hz kHz MHz GHz eV keV MeV GeV kWh kcal cal kJ MJ mA kA mV kV MV kW MW GW nm mm cm dm km ms ns ps nF pF mF mH nC mC pH pOH pKa const
