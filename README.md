@@ -15,7 +15,7 @@
 | Что | Где |
 | --- | --- |
 | Kaggle-ноутбук дообучения | <https://www.kaggle.com/code/adikaliev/ai-tutor-qwen35-lora>, копия — [kaggle/tutor_train.ipynb](kaggle/tutor_train.ipynb) |
-| Модель `model.gguf` | релиз в этом репозитории (Releases) |
+| Модель `model.gguf` | [релиз v1](https://github.com/adikaliev/hackaton-2026-ToU-AI-Tutor/releases/tag/v1); SHA-256 файла — в [BENCH_REPORT.md](BENCH_REPORT.md) |
 | Отчёт бенча финальной модели | [BENCH_REPORT.md](BENCH_REPORT.md) |
 | Отчёт об ИИ-инструментах | [AI_TOOLS.md](AI_TOOLS.md) |
 
