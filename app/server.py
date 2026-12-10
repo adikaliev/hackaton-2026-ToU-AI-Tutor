@@ -6,8 +6,8 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, field_validator
 
-from app.prompting import language_of, student_is_right
-from app.tutor import FALLBACK, Tutor
+from app.safe import safe_texts
+from app.tutor import Tutor
 
 app = FastAPI(title="AI Tutor")
 tutor = Tutor()
@@ -44,5 +44,5 @@ def answer(req: TutorRequest):
         parsed, _ = tutor.answer(row)
         return parsed.to_dict()
     except Exception:  # noqa: BLE001 — пустой или сломанный ответ стоит 0 баллов
-        diagnosis, hints, check = FALLBACK[(language_of(row), student_is_right(row))]
+        diagnosis, hints, check = safe_texts(row)
         return {"diagnosis": diagnosis, "hint_steps": hints, "check_question": check}

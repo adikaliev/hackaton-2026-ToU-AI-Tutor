@@ -8,6 +8,9 @@
 Модель пишет ответ простыми строками (формат описан в app/prompting.py), сервис проверяет
 язык, утечку верного ответа и форму, при провале просит модель ответить ещё раз, а JSON
 собирает сам. Верен ли ответ ученика, считает код, а не модель.
+
+Если задача не похожа на те, на которых модель училась (app/known.py), её разбору доверять
+нельзя: сервис отдаёт осторожный общий ответ по предмету (app/safe.py).
 """
 
 from __future__ import annotations
@@ -19,15 +22,25 @@ import time
 from dataclasses import dataclass, field
 
 from app.guards import answer_language_ok, field_language_ok, leaks, looks_looped
+from app.known import Known
 from app.prompting import build_messages, clean, language_of, parse_output, student_is_right
+from app.safe import safe_texts
 
 DEFAULT_MODEL_ID = "Qwen/Qwen3.5-0.8B"
-MAX_NEW_TOKENS = int(os.getenv("MAX_NEW_TOKENS", "240"))
+# Самый длинный эталон в данных дообучения — 248 токенов; запас нужен, чтобы ответ не оборвался.
+MAX_NEW_TOKENS = int(os.getenv("MAX_NEW_TOKENS", "280"))
 # Время на один ответ. Лимит ТЗ — 30 с на запись; повтор запускаем, только если хватает запаса.
 DEADLINE_S = float(os.getenv("TUTOR_DEADLINE_S", "25"))
 RETRY_MIN_LEFT_S = float(os.getenv("TUTOR_RETRY_MIN_LEFT_S", "10"))
 # Первая попытка — жадная (как при обучении), повтор — с небольшой случайностью.
 ATTEMPTS = ({"temperature": 0.0}, {"temperature": 0.7, "top_p": 0.9, "seed": 2026})
+# Незнакомая задача (сходство — app/known.py): условие не похоже на задачи дообучения
+# И ответ модели не похож на эталоны дообучения. Одного условия мало: ту же тему в другой
+# формулировке модель чаще всего разбирает верно, и её ответ тогда близок к эталону (≥ 0,85),
+# а на незнакомой теме — далёк от любого (≤ 0,45). Пороги подобраны на открытых данных:
+# у 99,9% задач знакомых тем сходство с ближайшей другой задачей выше 0,8.
+UNKNOWN_TASK_SIM = float(os.getenv("UNKNOWN_TASK_SIM", "0.8"))
+UNKNOWN_ANSWER_SIM = float(os.getenv("UNKNOWN_ANSWER_SIM", "0.8"))
 
 
 @dataclass
@@ -62,33 +75,10 @@ def parse_answer(raw: str) -> TutorAnswer | None:
                        str(data.get("check_question", "")).strip())
 
 
-# ---------------------------------------------------------------- запасной ответ
-
-# Нужен, только если модель дважды подряд не дала годного ответа: пустой ответ — это 0 баллов.
-FALLBACK = {
-    ("ru", False): (
-        "Твой ответ не совпадает с верным: в одном из шагов решения допущена ошибка.",
-        ["Выпиши, что дано в условии и что нужно найти",
-         "Вспомни формулу или правило, которое связывает эти величины",
-         "Выполни вычисления по шагам и проверь каждое действие"],
-        "Какое правило или формулу ты применил на первом шаге и подходит ли оно к этой задаче?"),
-    ("kk", False): (
-        "Сенің жауабың дұрыс жауаппен сәйкес келмейді: шешудің бір қадамында қате бар.",
-        ["Есептің шартында не берілгенін және нені табу керегін жаз",
-         "Осы шамаларды байланыстыратын формуланы немесе ережені еске түсір",
-         "Есептеулерді қадам бойынша орындап, әр әрекетті тексер"],
-        "Бірінші қадамда қандай ережені қолдандың және ол осы есепке сәйкес келе ме?"),
-    ("ru", True): (
-        "Верно: ответ совпадает с верным, ход решения правильный.",
-        ["Проверь, что единицы измерения и округление соответствуют условию",
-         "Попробуй объяснить, почему выбранный способ решения подходит к задаче"],
-        "Сработает ли твой способ, если изменить числа в условии?"),
-    ("kk", True): (
-        "Дұрыс: жауабың дұрыс жауаппен сәйкес келеді, шешу жолы дұрыс.",
-        ["Өлшем бірліктері мен дөңгелектеу шартқа сәйкес екенін тексер",
-         "Таңдаған шешу тәсілің неге осы есепке сәйкес келетінін түсіндіріп көр"],
-        "Шарттағы сандарды өзгертсе, сенің тәсілің жұмыс істей ме?"),
-}
+def safe_answer(row: dict) -> TutorAnswer:
+    """Осторожный общий ответ по предмету (app/safe.py)."""
+    diagnosis, hints, check = safe_texts(row)
+    return TutorAnswer(diagnosis, hints, check)
 
 
 # ---------------------------------------------------------------- проверка ответа модели
@@ -137,9 +127,9 @@ def check_output(raw: str, row: dict, finish_reason: str = "stop") -> Checked:
 
 
 def assemble(row: dict, attempts: list[Checked]) -> TutorAnswer:
-    """Собирает ответ из годных полей попыток; чего нет — берёт из запасного ответа."""
+    """Собирает ответ из годных полей попыток; чего нет — берёт из общего ответа."""
     lang = language_of(row)
-    diagnosis, hints, check = FALLBACK[(lang, student_is_right(row))]
+    diagnosis, hints, check = safe_texts(row)
     for a in reversed(attempts):  # раньше идущие попытки важнее: они перезаписывают поздние
         if a.diagnosis and "loop" not in a.problems:
             diagnosis = a.diagnosis
@@ -149,8 +139,7 @@ def assemble(row: dict, attempts: list[Checked]) -> TutorAnswer:
             check = a.check
     answer = TutorAnswer(diagnosis, list(hints), check)
     if not answer_language_ok([answer.diagnosis, *answer.hint_steps, answer.check_question], lang):
-        d, h, c = FALLBACK[(lang, student_is_right(row))]
-        answer = TutorAnswer(d, list(h), c)
+        answer = safe_answer(row)
     return answer
 
 
@@ -160,7 +149,7 @@ class RuleBackend:
     """Без модели: общий ответ. Нужен, чтобы проверить, что сервис и бенч работают."""
 
     def generate(self, row: dict, options: dict, timeout: float) -> tuple[str, str]:
-        diagnosis, hints, check = FALLBACK[(language_of(row), student_is_right(row))]
+        diagnosis, hints, check = safe_texts(row)
         return "\n".join([diagnosis, *hints, check]), "stop"
 
 
@@ -223,11 +212,14 @@ class Tutor:
     def __init__(self, backend: str | None = None):
         name = backend or os.getenv("TUTOR_BACKEND", "rule")
         self.backend = BACKENDS[name]()
+        self.known = Known()
 
     def answer(self, row: dict) -> tuple[TutorAnswer, str]:
         """Возвращает (ответ, сырые тексты модели). Ответ есть всегда, даже при сбое модели."""
         start = time.monotonic()
         row = {key: clean(value) for key, value in row.items()}
+        lang = language_of(row)
+        unknown = self.known.task_similarity(row.get("task", ""), lang) < UNKNOWN_TASK_SIM
         attempts: list[Checked] = []
         raws: list[str] = []
         for number, options in enumerate(ATTEMPTS):
@@ -241,6 +233,12 @@ class Tutor:
                 continue
             raws.append(raw)
             checked = check_output(raw, row, reason)
+            if unknown:
+                text = " ".join([checked.diagnosis, *checked.hints, checked.check])
+                if self.known.answer_similarity(text, lang) < UNKNOWN_ANSWER_SIM:
+                    # и условие, и ответ незнакомы; повтор не поможет, а время уйдёт
+                    return safe_answer(row), raw
+                unknown = False  # ответ как у знакомой темы: дальше — обычный путь
             if not checked.problems:
                 return TutorAnswer(checked.diagnosis, checked.hints, checked.check), raw
             attempts.append(checked)
